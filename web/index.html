@@ -412,8 +412,8 @@ function stats(from,to){const days=[];for(let d=from;d<=to;d=addD(d,1))if(hasDay
   const loss=Array(24).fill(0),cat={};
   for(const e of S.ev){if(e.d<from||e.d>to||e.p>=0)continue;const per=e.p/(e.b-e.a);for(let i=e.a;i<e.b;i++)loss[i]+=per;cat[e.c]=(cat[e.c]||0)+e.p}
   const n=days.length,av=loss.map(x=>n?x/n:0);let win=null;
-  for(let a=0;a<=21;a++){const s=av[a]+av[a+1]+av[a+2];if(!win||s<win.s)win={a,s}}
-  if(win){while(win.a<21&&av[win.a]===0&&av[win.a+3]===0)win.a++;while(av[win.a]===0&&win.a<23&&av[win.a+1]<0&&win.a<win.a+2)win.a++}
+  for(let a=0;a<=22;a++){const s=av[a]+av[a+1];if(!win||s<win.s)win={a,s}}
+  if(win&&av[win.a]===0&&win.a<23&&av[win.a+1]<0)win.a++;
   if(win&&win.s>-0.3)win=null;
   const wc=Object.entries(cat).sort((x,y)=>x[1]-y[1])[0];
   return{n,avg:n?Math.round(days.reduce((s,d)=>s+dayScore(d),0)/n):null,av,win,cat:wc?wc[0]:null}}
@@ -429,14 +429,14 @@ function renderMore(){const t=today();
   sel.value=(c.riskM===undefined||c.riskM===null)?'':String(c.riskM);
   sel.onchange=()=>{c.riskM=sel.value===''?null:+sel.value;save();renderMore()};
   renderRisk();
-  const wk=weekStart(t),rows=[];for(let i=1;i<=8;i++){const s=addD(wk,-7*i),e=addD(s,6),st=stats(s,e);if(st.n)rows.push('<li><span class="t">'+(+s.slice(5,7))+'.'+(+s.slice(8))+' –</span><span class="mut">'+(st.win?'많이 깎인 때 '+rng(st.win.a,st.win.a+3):'기록 '+st.n+'일')+'</span><span class="p" style="color:'+col(st.avg)+'">'+st.avg+'점</span></li>')}
+  const wk=weekStart(t),rows=[];for(let i=1;i<=8;i++){const s=addD(wk,-7*i),e=addD(s,6),st=stats(s,e);if(st.n)rows.push('<li><span class="t">'+(+s.slice(5,7))+'.'+(+s.slice(8))+' –</span><span class="mut">'+(st.win?'많이 깎인 때 '+rng(st.win.a,st.win.a+2):'기록 '+st.n+'일')+'</span><span class="p" style="color:'+col(st.avg)+'">'+st.avg+'점</span></li>')}
   $('weeks').innerHTML=rows.join('')||'<li class="empty">한 주가 지나면 여기에 쌓여요.</li>';
   renderSet()}
 function renderRisk(){const t=today(),st=stats(addD(t,-27),t);
   if(st.n<7){$('risk').innerHTML='<p class="empty">기록한 날이 7일 쌓이면 보여요. 지금 '+st.n+'일이에요.</p>';return}
   const mx=Math.max(.01,...st.av.map(x=>-x));
-  $('risk').innerHTML=(st.win?'<p class="riskline">최근 4주 동안 <b>'+rng(st.win.a,st.win.a+3)+'</b>에 가장 많이 깎였어요.</p>':'<p class="riskline">최근 4주 동안 특별히 많이 깎인 시간대는 없어요.</p>')
-    +'<div class="chart rchart">'+st.av.map((x,i)=>'<div style="height:'+(-x/mx*100)+'%;background:var(--red);opacity:'+(st.win&&i>=st.win.a&&i<st.win.a+3?1:.35)+'"></div>').join('')+'</div>'
+  $('risk').innerHTML=(st.win?'<p class="riskline">최근 4주 동안 <b>'+rng(st.win.a,st.win.a+2)+'</b>에 가장 많이 깎였어요.</p>':'<p class="riskline">최근 4주 동안 특별히 많이 깎인 시간대는 없어요.</p>')
+    +'<div class="chart rchart">'+st.av.map((x,i)=>'<div style="height:'+(-x/mx*100)+'%;background:var(--red);opacity:'+(st.win&&i>=st.win.a&&i<st.win.a+2?1:.35)+'"></div>').join('')+'</div>'
     +'<div class="axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'}
 function renderLog(){const b=monthBase(),days=monthDays(),t=today();
   if(!selDay||!days.includes(selDay))selDay=days.includes(t)?t:days[0];
@@ -544,7 +544,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207041800';
+const APPV='20261207042026';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
