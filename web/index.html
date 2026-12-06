@@ -424,7 +424,8 @@ function renderDay(d){const on=hasDay(d),sc=dayScore(d),p=S.plan[d]||[];
   if($('ddList')){bindEv($('ddList'));$('ddList').querySelectorAll('li[data-a]').forEach(li=>li.onclick=()=>openSheet(chunks(d).find(c=>c.a===+li.dataset.a)))}}
 $('mPrev').onclick=()=>{mOff--;selDay=null;renderLog()};$('mNext').onclick=()=>{if(mOff<0){mOff++;selDay=null;renderLog()}};
 
-function setView(v){view=v;for(const x of ['home','plan','log'])$('v-'+x).hidden=x!==v;
+let popping=false;
+function setView(v){if(!popping&&view!==v&&history.state)history.pushState({v},'');view=v;for(const x of ['home','plan','log'])$('v-'+x).hidden=x!==v;
   $('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));window.scrollTo(0,0);render()}
 $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='plan')pOff=0;setView(b.dataset.v)});
 let tT;function toast(msg,fn){undo=fn;$('toastTx').textContent=msg;$('toastBtn').style.display=fn?'':'none';$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),4000)}
@@ -459,7 +460,10 @@ function renderSet(){if(!LN())return;$('appSet').hidden=false;const c=S.cfg||(S.
 (()=>{const ln=LN();if(ln){try{ln.addListener('localNotificationActionPerformed',()=>{stopQ();setView('plan')})}catch(e){}}
   const sb=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.StatusBar;if(sb){try{sb.setStyle({style:'DARK'});sb.setBackgroundColor({color:'#0a0a0b'})}catch(e){}}
   if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
-load();if(!S.cfg)S.cfg={};setView(hasPlan(today())?'home':'plan');setTimeout(checkReport,600);setTimeout(resched,1500);
+load();if(!S.cfg)S.cfg={};setView(hasPlan(today())?'home':'plan');history.replaceState({v:view},'');
+window.addEventListener('popstate',e=>{
+  if($('sheet').classList.contains('on')||$('rep').classList.contains('on')){closeSheet();stopQ();$('rep').classList.remove('on');history.pushState({v:view},'');return}
+  popping=true;setView(e.state&&e.state.v||'home');popping=false});setTimeout(checkReport,600);setTimeout(resched,1500);
 setInterval(()=>{if(!painting&&!cur&&view==='home')render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!painting&&!cur)render()});
 
