@@ -290,7 +290,7 @@ function chunks(d){const p=S.plan[d]||[],pd=addD(d,-1),pv=S.plan[pd]||[],nx=S.pl
   while(h<24){const c=p[h]||null;let e=h;while(e<24&&(p[e]||null)===c)e++;
     if(c==='sleep'){const ch={d,a:h===0&&head?head:h,b:e,c};
       if(e===24&&nx[0]==='sleep'&&ch.a>=0&&!S.ev.some(x=>x.d===d&&x.a===h))ch.next=true;out.push(ch)}
-    else if(c==='sched')out.push({d,a:h,b:e,c});else for(let s=h;s<e;s+=2)out.push({d,a:s,b:Math.min(e,s+2),c});h=e}
+    else if(c==='sched')out.push({d,a:h,b:e,c});else if(c)for(let s=h;s<e;s+=2)out.push({d,a:s,b:Math.min(e,s+2),c});h=e}
   return out}
 const dayEv=d=>S.ev.filter(e=>e.d===d).sort((a,b)=>a.a-b.a||a.at-b.at);
 function evFor(ch){return S.ev.find(e=>e.d===ch.d&&e.a===ch.a)}
@@ -550,7 +550,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207043408';
+const APPV='20261207043534';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
