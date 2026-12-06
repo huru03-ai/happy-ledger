@@ -11,6 +11,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PausePlugin.class);
         super.onCreate(savedInstanceState);
         View webView = getBridge().getWebView();
         // Keep the page clear of the status bar and navigation bar, and shrink it

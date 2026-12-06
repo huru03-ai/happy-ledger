@@ -37,7 +37,10 @@ jobs:
           sed -i 's/<color name="ic_launcher_background">[^<]*</<color name="ic_launcher_background">#FFFFFF</' android/app/src/main/res/values/ic_launcher_background.xml
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />#' android/app/src/main/AndroidManifest.xml
           find android/app/src/main/res -name 'splash.png' -exec cp ../icons/splash.png {} \;
-          cp native/MainActivity.java android/app/src/main/java/io/github/huru03ai/happyledger/MainActivity.java
+          cp native/*.java android/app/src/main/java/io/github/huru03ai/happyledger/
+          sed -i 's#</application>#    <activity android:name=".PauseActivity" android:exported="false" android:theme="@style/AppTheme.NoActionBar" android:excludeFromRecents="true" android:launchMode="singleInstance" android:taskAffinity="" android:showWhenLocked="true" />\n        <receiver android:name=".PauseReceiver" android:exported="true">\n            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>\n        </receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />#' android/app/src/main/AndroidManifest.xml
+          cat android/app/src/main/AndroidManifest.xml
           sed -i 's#android:name=".MainActivity"#android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"#' android/app/src/main/AndroidManifest.xml
           mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
 
