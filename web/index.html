@@ -29,8 +29,6 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
 .mut{color:var(--mut);font-size:14px}
 .neg{color:var(--red)}.pos{color:var(--acc)}
 .empty{color:var(--dim);font-size:14px;padding:16px 4px}
-@keyframes sl{from{opacity:.4;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes sr{from{opacity:.4;transform:translateX(-24px)}to{opacity:1;transform:none}}
-.slideL{animation:sl .2s ease-out}.slideR{animation:sr .2s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .hhead{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 0}
@@ -465,13 +463,26 @@ function renderSet(){$('verLbl').textContent='버전 '+APPV.slice(4,8)+'-'+APPV.
   const sb=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.StatusBar;if(sb){try{sb.setStyle({style:'DARK'});sb.setBackgroundColor({color:'#0a0a0b'})}catch(e){}}
   if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
 const ORDER=['plan','home','log'];let sw=null;
-document.addEventListener('touchstart',e=>{if(e.touches.length>1||painting||$('sheet').classList.contains('on')||$('rep').classList.contains('on')||e.target.closest('#hgrid,.sheet,input')){sw=null;return}
-  const t=e.touches[0];sw={x:t.clientX,y:t.clientY,t:Date.now()}},{passive:true});
-document.addEventListener('touchend',e=>{if(!sw||painting)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
-  if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.5&&Date.now()-sw.t<600){const i=ORDER.indexOf(view)+(dx<0?1:-1);
-    if(i>=0&&i<ORDER.length){if(ORDER[i]==='plan')pOff=0;setView(ORDER[i]);const s=$('v-'+ORDER[i]);s.classList.remove('slideL','slideR');void s.offsetWidth;s.classList.add(dx<0?'slideL':'slideR')}}
-  sw=null},{passive:true});
-const APPV='20261207031404';
+const resetEl=el=>{el.style.transition='';el.style.transform='';el.style.opacity=''};
+document.addEventListener('touchstart',e=>{sw=null;if(e.touches.length>1||painting||cur||$('rep').classList.contains('on')||e.target.closest('.sheet,input'))return;
+  if(e.target.closest('#hgrid')&&!locked())return;
+  const t=e.touches[0];sw={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,el:$('v-'+view)}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!sw||painting)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.mode){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;sw.mode=Math.abs(dx)>Math.abs(dy)*1.3?'h':'v'}
+  if(sw.mode!=='h')return;e.preventDefault();
+  const i=ORDER.indexOf(view),ok=dx<0?i<ORDER.length-1:i>0,d=ok?dx:dx*.2;
+  sw.el.style.transition='none';sw.el.style.transform='translateX('+d+'px)';sw.el.style.opacity=String(1-Math.min(.5,Math.abs(d)/innerWidth*.8))},{passive:false});
+document.addEventListener('touchend',e=>{if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
+  const dx=e.changedTouches[0].clientX-s.x,v=dx/Math.max(1,Date.now()-s.t),i=ORDER.indexOf(view)+(dx<0?1:-1),el=s.el;
+  const go=i>=0&&i<ORDER.length&&(Math.abs(dx)>innerWidth*.25||(Math.abs(dx)>40&&Math.abs(v)>.45));
+  el.style.transition='transform .18s ease-out,opacity .18s ease-out';
+  if(!go){el.style.transform='';el.style.opacity='';setTimeout(()=>resetEl(el),200);return}
+  el.style.transform='translateX('+(dx<0?-1:1)*innerWidth*.4+'px)';el.style.opacity='0';
+  setTimeout(()=>{resetEl(el);if(ORDER[i]==='plan')pOff=0;setView(ORDER[i]);const n=$('v-'+ORDER[i]);
+    n.style.transition='none';n.style.transform='translateX('+(dx<0?1:-1)*innerWidth*.25+'px)';n.style.opacity='0';void n.offsetWidth;
+    n.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease-out';n.style.transform='';n.style.opacity='';setTimeout(()=>resetEl(n),260)},170)},{passive:true});
+document.addEventListener('touchcancel',()=>{if(sw&&sw.el)resetEl(sw.el);sw=null});
+const APPV='20261207031802';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
