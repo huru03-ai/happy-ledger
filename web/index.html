@@ -473,7 +473,8 @@ const VW=()=>innerWidth;
 function clearEl(el){el.style.cssText=''}
 function prepNb(n,dir){const el=$('v-'+n),wrap=document.querySelector('.wrap'),pt=parseFloat(getComputedStyle(wrap).paddingTop);
   if(n==='home')renderHome();if(n==='plan'){pOff=0;renderPlan()}if(n==='log')renderLog();
-  el.hidden=false;el.style.cssText='position:absolute;left:16px;right:16px;top:'+(scrollY+pt)+'px;will-change:transform;transform:translateX('+(dir*VW())+'px)';return el}
+  const r=wrap.getBoundingClientRect();
+  el.hidden=false;el.style.cssText='position:fixed;z-index:1;left:'+(r.left+16)+'px;width:'+(r.width-32)+'px;top:'+pt+'px;will-change:transform;transform:translateX('+(dir*VW())+'px)';return el}
 document.addEventListener('touchstart',e=>{sw=null;if(e.touches.length>1||painting||cur||$('rep').classList.contains('on')||e.target.closest('.sheet,input'))return;
   if(e.target.closest('#hgrid')&&!locked())return;
   const t=e.touches[0];sw={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,el:$('v-'+view),nb:null,nbDir:0,nbName:null}},{passive:true});
@@ -493,7 +494,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207033300';
+const APPV='20261207033658';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
