@@ -227,7 +227,7 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
     <h2>기록 백업</h2>
     <div style="border-top:1px solid var(--line)"><button class="tog" id="restoreBtn"><span>백업에서 불러오기</span><b>›</b></button></div>
     <input type="file" id="restoreIn" accept=".json,application/json" hidden>
-    <p class="mut" style="margin:8px 4px 0">기록할 때마다 폰의 다운로드 › HappyLedger 폴더에 날짜별로 자동 백업돼요. 앱을 지웠다 다시 깔면 여기서 가장 최근 파일을 고르면 돼요.</p>
+    <p class="mut" style="margin:8px 4px 0">기록할 때마다 폰의 다운로드 › HappyLedger 폴더에 요일별로 자동 백업돼요(최근 7일치). 앱을 지웠다 다시 깔면 여기서 오늘이나 가장 최근 요일 파일을 고르면 돼요.</p>
   </div>
   <p class="mut" id="verLbl" style="margin:40px 4px 0;font-size:12px;color:var(--dim)"></p>
 </section>
@@ -274,7 +274,7 @@ const dayLbl=d=>{const x=parseD(d);return (x.getMonth()+1)+'.'+x.getDate()+' '+W
 const fmtP=p=>p>0?'+'+p:p===0?'0':String(p);
 const cn=c=>CATS[c]?CATS[c].n:'계획 없음';
 const tag=c=>'<span class="cat"><i style="background:'+(CATS[c]?CATS[c].c:'var(--line)')+'"></i>'+cn(c)+'</span>';
-const rng=(a,b)=>a+'~'+b+'시';
+const rng=(a,b)=>((a+24)%24)+'~'+b+'시';
 function col(sc){const t=sc/100;return'rgb('+Math.round(242+(126-242)*t)+','+Math.round(119+(224-119)*t)+','+Math.round(122+(207-122)*t)+')'}
 
 function load(){try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
@@ -285,9 +285,12 @@ function save(){S.at=Date.now();clearTimeout(rsT);rsT=setTimeout(resched,1200);c
   clearTimeout(saveT);saveT=setTimeout(()=>{if(docRef)docRef.set({json:JSON.stringify(S),at:S.at}).catch(()=>{})},800)}
 
 const hasPlan=d=>!!(S.plan[d]&&S.plan[d].some(Boolean));
-function chunks(d){const p=S.plan[d]||[],out=[];let h=0;
+function chunks(d){const p=S.plan[d]||[],pd=addD(d,-1),pv=S.plan[pd]||[],nx=S.plan[addD(d,1)]||[],out=[];let h=0;
+  let head=0;if(p[0]==='sleep'&&pv[23]==='sleep'){let t=23;while(t>0&&pv[t-1]==='sleep')t--;if(!S.ev.some(e=>e.d===pd&&e.a===t))head=t-24}
   while(h<24){const c=p[h]||null;let e=h;while(e<24&&(p[e]||null)===c)e++;
-    if(c==='sleep'||c==='sched')out.push({d,a:h,b:e,c});else for(let s=h;s<e;s+=2)out.push({d,a:s,b:Math.min(e,s+2),c});h=e}
+    if(c==='sleep'){const ch={d,a:h===0&&head?head:h,b:e,c};
+      if(e===24&&nx[0]==='sleep'&&ch.a>=0&&!S.ev.some(x=>x.d===d&&x.a===h))ch.next=true;out.push(ch)}
+    else if(c==='sched')out.push({d,a:h,b:e,c});else for(let s=h;s<e;s+=2)out.push({d,a:s,b:Math.min(e,s+2),c});h=e}
   return out}
 const dayEv=d=>S.ev.filter(e=>e.d===d).sort((a,b)=>a.a-b.a||a.at-b.at);
 function evFor(ch){return S.ev.find(e=>e.d===ch.d&&e.a===ch.a)}
@@ -295,7 +298,7 @@ function dayScore(d){let sc=100;for(const e of dayEv(d))sc=Math.min(100,Math.max
 const hasDay=d=>S.ev.some(e=>e.d===d);
 function endOf(ch){const t=parseD(ch.d);t.setHours(ch.b);return t}
 function pending(){const now=new Date(),out=[];
-  for(const d of [addD(today(),-1),today()]){if(!hasPlan(d))continue;for(const ch of chunks(d))if(ch.c!=='sched'&&!evFor(ch)&&endOf(ch)<=now)out.push(ch)}
+  for(const d of [addD(today(),-1),today()]){if(!hasPlan(d))continue;for(const ch of chunks(d))if(ch.c!=='sched'&&!ch.next&&!evFor(ch)&&endOf(ch)<=now)out.push(ch)}
   return out}
 function nowChunk(){const d=today(),h=new Date().getHours();if(!hasPlan(d))return null;return chunks(d).find(c=>c.a<=h&&h<c.b)||null}
 
@@ -410,7 +413,7 @@ function monthBase(){const n=new Date();return new Date(n.getFullYear(),n.getMon
 function monthDays(){const b=monthBase(),y=b.getFullYear(),m=b.getMonth(),n=new Date(y,m+1,0).getDate(),out=[];for(let i=1;i<=n;i++)out.push(dk(new Date(y,m,i)));return out}
 function stats(from,to){const days=[];for(let d=from;d<=to;d=addD(d,1))if(hasDay(d))days.push(d);
   const loss=Array(24).fill(0),cat={};
-  for(const e of S.ev){if(e.d<from||e.d>to||e.p>=0)continue;const per=e.p/(e.b-e.a);for(let i=e.a;i<e.b;i++)loss[i]+=per;cat[e.c]=(cat[e.c]||0)+e.p}
+  for(const e of S.ev){if(e.d<from||e.d>to||e.p>=0)continue;const per=e.p/(e.b-e.a);for(let i=e.a;i<e.b;i++)loss[(i+24)%24]+=per;cat[e.c]=(cat[e.c]||0)+e.p}
   const n=days.length,av=loss.map(x=>n?x/n:0);let win=null;
   for(let a=0;a<=22;a++){const s=av[a]+av[a+1];if(!win||s<win.s)win={a,s}}
   if(win&&av[win.a]===0&&win.a<23&&av[win.a+1]<0)win.a++;
@@ -457,13 +460,14 @@ function renderDay(d){const on=hasDay(d),sc=dayScore(d),p=S.plan[d]||[];
   if(hasPlan(d)){const hc=Array(24).fill('');
     for(const ch of chunks(d)){const e=evFor(ch);let c='';
       if(ch.c==='sched')c='transparent';else if(e)c=e.p<0?'color-mix(in srgb,var(--red) '+(35+6.5*-e.p)+'%,var(--raise))':'color-mix(in srgb,var(--acc) 70%,var(--raise))';
-      for(let i=ch.a;i<ch.b;i++)hc[i]=c}
+      for(let i=Math.max(0,ch.a);i<ch.b;i++)hc[i]=c}
     h+='<div class="strip">'+hc.map(c=>'<i'+(c?' style="background:'+c+'"':'')+'></i>').join('')+'</div><div class="saxis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'
       +'<div class="skey"><span><i style="background:color-mix(in srgb,var(--acc) 70%,var(--raise))"></i>괜찮음</span><span><i style="background:var(--red)"></i>깎임 (진할수록 많이)</span><span><i style="background:var(--raise)"></i>기록 없음</span></div>';
     const now=new Date();
     h+='<ul class="list" id="ddList">'+chunks(d).map(ch=>{const e=evFor(ch);
       if(e)return evRow(e);
       if(ch.c==='sched')return'<li><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">번외</span></li>';
+      if(ch.next)return'<li><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">다음 날 잠과 합쳐요</span></li>';
       const can=endOf(ch)<=now||(ch.a<=now.getHours()&&d===today());
       return'<li'+(can?' class="tap" data-a="'+ch.a+'"':'')+'><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">'+(can?'눌러서 기록':'진행 전')+'</span></li>'}).join('')+'</ul>'}
   else h+='<div class="empty">계획을 칠하지 않은 날이에요.</div>';
@@ -494,19 +498,19 @@ const LN=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotific
 const PZ=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Pause;
 function weekStart(d){const x=parseD(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dk(x)}
 function riskHour(){const m=(S.cfg||{}).riskM;if(m!==undefined&&m!==null&&m!=='')return +m;const wk=weekStart(today());
-  if(!S.riskW||S.riskW.wk!==wk){const st=stats(addD(wk,-28),addD(wk,-1));S.riskW={wk,a:st.n>=7&&st.win?st.win.a:null}}
+  if(!S.riskW||S.riskW.wk!==wk||S.riskW.a===null){const st=stats(addD(wk,-28),addD(today(),-1));S.riskW={wk,a:st.n>=7&&st.win?st.win.a:null}}
   return S.riskW.a}
 async function schedPause(){const P=PZ();if(!P)return;const items=[],a=riskHour(),now=Date.now();
   if((S.cfg||{}).riskN!==false&&a!==null)for(let i=0;i<7;i++){const d=addD(today(),i),c=(S.plan[d]||[])[a]||null;if(c==='sched')continue;
     const t=parseD(d);t.setHours(a,0,0,0);if(t.getTime()>now)items.push({at:t.getTime(),sound:c!=='sleep'})}
   try{await P.schedule({items})}catch(e){}}
-async function backupNow(){const P=PZ();if(!P)return;try{await P.backup({name:'happy-ledger-'+today()+'.json',json:JSON.stringify(S)})}catch(e){}}
+async function backupNow(){const P=PZ();if(!P)return;try{await P.backup({name:'happy-ledger-'+W[new Date().getDay()]+'.json',json:JSON.stringify(S)})}catch(e){}}
 async function resched(){schedPause();const ln=LN();if(!ln)return;try{
   let pm=await ln.checkPermissions();if(pm.display!=='granted')pm=await ln.requestPermissions();if(pm.display!=='granted')return;
   const pend=await ln.getPending();if(pend.notifications.length)await ln.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
   const list=[],now=Date.now(),cfg=S.cfg||{};
   if(cfg.endN!==false)for(const d of [today(),addD(today(),1)]){if(!hasPlan(d))continue;
-    for(const ch of chunks(d)){if(ch.c==='sched'||evFor(ch))continue;const t=endOf(ch).getTime();
+    for(const ch of chunks(d)){if(ch.c==='sched'||ch.next||evFor(ch))continue;const t=endOf(ch).getTime();
       if(t>now&&t<now+36*36e5)list.push({id:100000+list.length,title:rng(ch.a,ch.b)+' '+cn(ch.c)+' 시간이 끝났어요',body:'이 시간 행복이 얼마나 줄었나요?',schedule:{at:new Date(t),allowWhileIdle:true}})}}
   if(list.length)await ln.schedule({notifications:list})}catch(e){}}
 function renderSet(){$('verLbl').textContent='버전 '+APPV.slice(4,8)+'-'+APPV.slice(8,12);if(!LN())return;
@@ -544,7 +548,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207042026';
+const APPV='20261207042807';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
