@@ -1,0 +1,18 @@
+{
+  "appId": "io.github.huru03ai.happyledger",
+  "appName": "행복 가계부",
+  "webDir": "www",
+  "server": {
+    "url": "https://huru03-ai.github.io/happy-ledger/",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#0a0a0b",
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#7ee0cf"
+    }
+  }
+}
