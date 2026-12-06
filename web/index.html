@@ -84,6 +84,10 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
 .hc{position:relative;height:76px;cursor:pointer;font-size:16px;color:var(--ink)}
 .hc>span{position:absolute;top:4px;left:50%;transform:translateX(-50%);width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
 .hc.nowh>span{background:var(--ink);color:var(--bg);font-weight:600}
+.hgrid.almode .hc.al>span{box-shadow:0 0 0 2px var(--acc)}
+.hgrid.almode .hc.rk>span::after{content:'';position:absolute;top:0;right:-2px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.pal .almb{margin-left:auto;color:var(--acc)}
+.pal .almb[aria-pressed=true]{color:var(--ink)}
 .hc>i{position:absolute;top:44px;left:0;right:0;height:6px;background:var(--raise)}
 .hc.on>i{background:var(--c)}
 .hc{transition:background .35s ease}
@@ -218,11 +222,10 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
   <div id="monthly"></div>
   <p class="mut" id="wkInfo" style="margin:8px 4px 0"></p>
   <div class="sub2">주의 시간</div>
-  <div class="rows2"><label class="tog"><span>이번 주 알림 시간</span><select id="riskSel" aria-label="알림 시간"></select></label></div>
   <div id="risk" style="margin-top:12px"></div>
   <div id="appSet" hidden>
     <h2>알림</h2>
-    <div style="border-top:1px solid var(--line)"><button class="tog" id="tgEnd"><span>계획 칸이 끝나면 알려 주기</span><b></b></button><button class="tog" id="tgRisk"><span>주의 시간에 '행복하자' 화면 띄우기</span><b></b></button><button class="tog" id="ovBtn" hidden><span>다른 앱 위에 표시 권한 켜기</span><b class="neg">꺼짐</b></button><button class="tog" id="testBtn"><span>'행복하자' 화면 미리 보기</span><b>›</b></button></div>
+    <div style="border-top:1px solid var(--line)"><button class="tog" id="tgEnd"><span>계획 칸이 끝나면 알려 주기</span><b></b></button><button class="tog" id="tgRisk"><span>알람 시간에 '행복하자' 화면 띄우기</span><b></b></button><button class="tog" id="tgSleep"><span>잘 시간에 '행복하자' 화면 띄우기</span><b></b></button><button class="tog" id="ovBtn" hidden><span>다른 앱 위에 표시 권한 켜기</span><b class="neg">꺼짐</b></button><button class="tog" id="testBtn"><span>'행복하자' 화면 미리 보기</span><b>›</b></button></div>
     <p class="mut" style="margin:8px 4px 0" id="riskInfo"></p>
     <h2>기록 백업</h2>
     <div style="border-top:1px solid var(--line)"><button class="tog" id="restoreBtn"><span>백업에서 불러오기</span><b>›</b></button></div>
@@ -331,21 +334,23 @@ function renderPlan(){const t=today(),pd=pending(),nc=nowChunk();
   $('dateSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===pOff));
   $('planTitle').textContent=dayLbl(planDate())+' 계획표';
   $('pal').innerHTML=Object.entries(CATS).map(([k,v])=>'<button data-b="'+k+'" aria-pressed="'+(brush===k)+'"><i style="background:'+v.c+'"></i>'+v.n+'</button>').join('');
-  $('pal').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(brush===b.dataset.b)showDesc=!showDesc;else{brush=b.dataset.b;showDesc=false}renderPlan()});
-  $('catDesc').hidden=!showDesc||locked();$('catDesc').innerHTML=CATS[brush]?'<b>'+CATS[brush].n+'</b> '+esc(CATS[brush].d)+(CATS[brush].s?'<small>'+esc(CATS[brush].s)+'</small>':''):'';
+  $('pal').insertAdjacentHTML('beforeend','<button data-b="alarm" class="almb" aria-pressed="'+(brush==='alarm')+'">알람</button>');
+  $('pal').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(brush===b.dataset.b)showDesc=!showDesc;else{brush=b.dataset.b;showDesc=b.dataset.b==='alarm'}renderPlan()});
+  $('catDesc').hidden=!showDesc;$('catDesc').innerHTML=brush==='alarm'?'<b>알람</b> 알람을 걸 시간을 누르세요. 한 번 정하면 매일 그대로 유지돼요.<small>빨간 점은 기록으로 본 주의 시간이에요. 일정 칸이면 뜨지 않고, 잠 칸이면 소리 없이 떠요.</small>':CATS[brush]?'<b>'+CATS[brush].n+'</b> '+esc(CATS[brush].d)+(CATS[brush].s?'<small>'+esc(CATS[brush].s)+'</small>':''):'';
   drawGrid();
-  const lk=locked();for(const id of ['pal','donePlan','copyPrev'])$(id).hidden=lk;$('hint').hidden=lk||hasPlan(planDate());$('editPlan').hidden=!lk;
+  const lk=locked();for(const id of ['donePlan','copyPrev'])$(id).hidden=lk;$('pal').querySelectorAll('button').forEach(b=>{b.hidden=lk&&b.dataset.b!=='alarm'});if(lk&&brush!=='alarm')showDesc=false;$('catDesc').hidden=!showDesc;$('hgrid').classList.toggle('almode',brush==='alarm');$('hint').hidden=lk||hasPlan(planDate());$('editPlan').hidden=!lk;
   $('hgrid').classList.toggle('edit',!lk);
   const ev=dayEv(t);
   $('todayList').innerHTML=ev.length?ev.map(e=>evRow(e)).join(''):'<li class="empty">아직 기록이 없어요.</li>';
   bindEv($('todayList'))}
 function drawGrid(){const d=planDate(),p=S.plan[d]||[],nh=pOff===0?new Date().getHours():-1;
+  const al=new Set((S.cfg||{}).alarms||[]),rk=new Set((brush==='alarm'?riskNow()||[]:[]).map(r=>r.start));
   $('hgrid').innerHTML=Array.from({length:24},(_,h)=>{const c=p[h]||null,pv=h%6?p[h-1]||null:'#',nx=h%6<5?p[h+1]||null:'#';
     const l=!c||pv!==c,r=!c||nx!==c;
-    return'<div class="hc'+(c?' on':'')+(h===nh?' nowh':'')+(l?' l':'')+(r?' r':'')+'" data-h="'+h+'"'+(c?' style="--c:'+CATS[c].c+'"':'')+'><span>'+h+'</span><i></i><small>'+(c&&l?CATS[c].n:'')+'</small></div>'}).join('')}
+    return'<div class="hc'+(c?' on':'')+(al.has(h)?' al':'')+(rk.has(h)?' rk':'')+(h===nh?' nowh':'')+(l?' l':'')+(r?' r':'')+'" data-h="'+h+'"'+(c?' style="--c:'+CATS[c].c+'"':'')+'><span>'+h+'</span><i></i><small>'+(c&&l?CATS[c].n:'')+'</small></div>'}).join('')}
 let mode='paint';
 const locked=()=>!!(S.lock&&S.lock[planDate()]);
-function startAt(el,hold){if(locked())return;const c=(S.plan[planDate()]||[])[+el.dataset.h]||null;mode=(hold?c:c===brush)?'erase':'paint';painting=true;$('hgrid').classList.add('painting');paint(el)}
+function startAt(el,hold){if(brush==='alarm'){const c=S.cfg||(S.cfg={}),x=+el.dataset.h,a=new Set(c.alarms||[]);a.has(x)?a.delete(x):a.add(x);c.alarms=[...a].sort((p,q)=>p-q);save();drawGrid();return}if(locked())return;const c=(S.plan[planDate()]||[])[+el.dataset.h]||null;mode=(hold?c:c===brush)?'erase':'paint';painting=true;$('hgrid').classList.add('painting');paint(el)}
 function paint(el){const d=planDate(),h=+el.dataset.h,p=S.plan[d]=S.plan[d]||Array(24).fill(null);const v=mode==='erase'?null:brush;if(p[h]===v)return;p[h]=v;
   el.classList.toggle('on',!!v);if(v)el.style.setProperty('--c',CATS[v].c);else el.style.removeProperty('--c');
   el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
@@ -411,9 +416,18 @@ function afterSave(){if(pOff>0){toast('내일 계획을 저장했어요.',null);
 
 function monthBase(){const n=new Date();return new Date(n.getFullYear(),n.getMonth()+mOff,1)}
 function monthDays(){const b=monthBase(),y=b.getFullYear(),m=b.getMonth(),n=new Date(y,m+1,0).getDate(),out=[];for(let i=1;i<=n;i++)out.push(dk(new Date(y,m,i)));return out}
+function riskStarts(av){const L=x=>-av[((x%24)+24)%24],out=[];
+  const peak=ok=>{let pk=null;for(let a=0;a<24;a++){if(!ok(a)||!ok(a+1))continue;const s=L(a)+L(a+1);if(!pk||s>pk.s)pk={a,s}}return pk};
+  const stretch=(pk,ok)=>{const th=Math.max(L(pk.a),L(pk.a+1))/3;let s=L(pk.a)>=th?pk.a:pk.a+1;
+    for(let k=0;k<22&&ok(s-1)&&L(s-1)>0&&L(s-1)>=th;k++)s--;const hrs=[];for(let x=s;x<=pk.a+1;x++)hrs.push(((x%24)+24)%24);return{start:((s%24)+24)%24,peak:pk.a%24,hrs}};
+  const p1=peak(()=>true);if(!p1||p1.s<0.3)return out;const r1=stretch(p1,()=>true);out.push(r1);
+  const far=x=>r1.hrs.every(y=>{const d=Math.abs((((x%24)+24)%24)-y);return Math.min(d,24-d)>=3});
+  const p2=peak(far);if(p2&&p2.s>=p1.s/2&&p2.s>=0.3)out.push(stretch(p2,far));
+  return out}
+function riskNow(){const t=today(),st=stats(addD(t,-28),addD(t,-1));return st.n>=7?riskStarts(st.av):null}
 function stats(from,to){const days=[];for(let d=from;d<=to;d=addD(d,1))if(hasDay(d))days.push(d);
   const loss=Array(24).fill(0),cat={};
-  for(const e of S.ev){if(e.d<from||e.d>to||e.p>=0)continue;const per=e.p/(e.b-e.a);for(let i=e.a;i<e.b;i++)loss[(i+24)%24]+=per;cat[e.c]=(cat[e.c]||0)+e.p}
+  for(const e of S.ev){if(e.d<from||e.d>to||e.p>=0||e.c==='sleep'||e.c==='sched')continue;const per=e.p/(e.b-e.a);for(let i=e.a;i<e.b;i++)loss[(i+24)%24]+=per;cat[e.c]=(cat[e.c]||0)+e.p}
   const n=days.length,av=loss.map(x=>n?x/n:0);let win=null;
   for(let a=0;a<=22;a++){const s=av[a]+av[a+1];if(!win||s<win.s)win={a,s}}
   if(win&&av[win.a]===0&&win.a<23&&av[win.a+1]<0)win.a++;
@@ -431,17 +445,13 @@ function renderMore(){const t=today();
     $('monthly').querySelectorAll('button').forEach(b=>b.onclick=()=>{selWk=b.dataset.w;renderMore()});
     const s=sh.find(o=>o.w===selWk).st,e=addD(selWk,6);
     $('wkInfo').innerHTML='<b>'+(+selWk.slice(5,7))+'.'+(+selWk.slice(8))+' – '+(+e.slice(5,7))+'.'+(+e.slice(8))+'</b> · '+(s.avg===null?'기록 없음':'평균 '+s.avg+'점 · 기록 '+s.n+'일'+(s.win?' · 많이 깎인 때 '+rng(s.win.a,s.win.a+2):''))}
-  const c=S.cfg||(S.cfg={}),sel=$('riskSel'),auto=(()=>{const keep=c.riskM;c.riskM=null;const a=riskHour();c.riskM=keep;return a})();
-  sel.innerHTML='<option value="">자동'+(auto!==null?' ('+pad(auto)+':00)':'')+'</option>'+Array.from({length:24},(_,i)=>'<option value="'+i+'">'+pad(i)+':00</option>').join('');
-  sel.value=(c.riskM===undefined||c.riskM===null)?'':String(c.riskM);
-  sel.onchange=()=>{c.riskM=sel.value===''?null:+sel.value;save();renderMore()};
   renderRisk();
   renderSet()}
-function renderRisk(){const t=today(),st=stats(addD(t,-27),t);
+function renderRisk(){const t=today(),st=stats(addD(t,-28),addD(t,-1));
   if(st.n<7){$('risk').innerHTML='<p class="empty">기록한 날이 7일 쌓이면 보여요. 지금 '+st.n+'일이에요.</p>';return}
-  const mx=Math.max(.01,...st.av.map(x=>-x));
-  $('risk').innerHTML=(st.win?'<p class="riskline">최근 4주 동안 <b>'+rng(st.win.a,st.win.a+2)+'</b>에 가장 많이 깎였어요.</p>':'<p class="riskline">최근 4주 동안 특별히 많이 깎인 시간대는 없어요.</p>')
-    +'<div class="chart rchart">'+st.av.map((x,i)=>'<div style="height:'+(-x/mx*100)+'%;background:var(--red);opacity:'+(st.win&&i>=st.win.a&&i<st.win.a+2?1:.35)+'"></div>').join('')+'</div>'
+  const rs=riskStarts(st.av),hot=new Set(rs.flatMap(r=>r.hrs)),mx=Math.max(.01,...st.av.map(x=>-x));
+  $('risk').innerHTML=(rs.length?'<p class="riskline">'+rs.map(r=>'<b>'+r.start+'시</b>부터').join(', ')+' 무너지기 시작해요.</p><p class="mut" style="margin:-4px 0 12px">가장 심한 때 '+rs.map(r=>rng(r.peak,r.peak+2)).join(', ')+' · 최근 4주 · 잠과 일정 칸 제외</p>':'<p class="riskline">최근 4주 동안 특별히 무너지는 시간은 없어요.</p>')
+    +'<div class="chart rchart">'+st.av.map((x,i)=>'<div style="height:'+(-x/mx*100)+'%;background:var(--red);opacity:'+(hot.has(i)?1:.3)+'"></div>').join('')+'</div>'
     +'<div class="axis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'}
 function renderLog(){const b=monthBase(),days=monthDays(),t=today();
   if(!selDay||!days.includes(selDay))selDay=days.includes(t)?t:days[0];
@@ -492,19 +502,19 @@ function checkReport(){const t=today(),mk=t.slice(0,7),sn=S.seen||(S.seen={});le
   const st=r.st,diff=r.prev&&r.prev.avg!==null?st.avg-r.prev.avg:null;
   $('repT').textContent=r.t;$('repSub').textContent=r.sub;
   $('repList').innerHTML='<li><span class="t">평균 행복</span><span></span><span class="p">'+st.avg+'점'+(diff?'<span class="memo" style="padding:0;text-align:right">지난주보다 '+(diff>0?'+':'')+diff+'</span>':'')+'</span></li>'
-    +'<li><span class="t">이번 주 알림</span><span></span><span class="p">'+(riskHour()!==null?pad(riskHour())+':00':'없음')+'</span></li>'
+    +'<li><span class="t">주의 시간</span><span></span><span class="p">'+((riskNow()||[]).map(r=>r.start+'시부터').join(', ')||'없음')+'</span></li>'
     +'<li><span class="t">많이 깎인 계획</span><span></span><span class="p">'+(st.cat?tag(st.cat):'없음')+'</span></li>';
   $('repClose').onclick=()=>{if(r.k==='m')sn.m=mk;else sn.w=t;save();$('rep').classList.remove('on')};
   $('rep').classList.add('on')}
 const LN=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
 const PZ=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Pause;
 function weekStart(d){const x=parseD(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dk(x)}
-function riskHour(){const m=(S.cfg||{}).riskM;if(m!==undefined&&m!==null&&m!=='')return +m;const wk=weekStart(today());
-  if(!S.riskW||S.riskW.wk!==wk||S.riskW.a===null){const st=stats(addD(wk,-28),addD(today(),-1));S.riskW={wk,a:st.n>=7&&st.win?st.win.a:null}}
-  return S.riskW.a}
-async function schedPause(){const P=PZ();if(!P)return;const items=[],a=riskHour(),now=Date.now();
-  if((S.cfg||{}).riskN!==false&&a!==null)for(let i=0;i<7;i++){const d=addD(today(),i),c=(S.plan[d]||[])[a]||null;if(c==='sched')continue;
-    const t=parseD(d);t.setHours(a,0,0,0);if(t.getTime()>now)items.push({at:t.getTime(),sound:c!=='sleep'})}
+async function schedPause(){const P=PZ();if(!P)return;const cfg=S.cfg||{},al=cfg.alarms||[],now=Date.now();let items=[];
+  for(const d of [today(),addD(today(),1)]){const p=S.plan[d]||[],pv=S.plan[addD(d,-1)]||[];
+    if(cfg.riskN!==false)for(const hh of al){const c=p[hh]||null;if(c==='sched')continue;const t=parseD(d);t.setHours(hh,0,0,0);items.push({at:t.getTime(),sound:c!=='sleep'})}
+    if(cfg.sleepN!==false)for(let hh=0;hh<24;hh++){if(p[hh]!=='sleep'||(hh?p[hh-1]:pv[23])==='sleep')continue;
+      for(let k=0;k<5;k++){const t=parseD(d);t.setHours(hh,30*k,0,0);items.push({at:t.getTime(),sound:false})}}}
+  const seen=new Set();items=items.filter(x=>x.at>now&&!seen.has(x.at)&&seen.add(x.at)).sort((a,b)=>a.at-b.at).slice(0,14);
   try{await P.schedule({items})}catch(e){}}
 async function backupNow(){const P=PZ();if(!P)return;try{await P.backup({name:'happy-ledger-'+W[new Date().getDay()]+'.json',json:JSON.stringify(S)})}catch(e){}}
 async function resched(){schedPause();const ln=LN();if(!ln)return;try{
@@ -516,11 +526,11 @@ async function resched(){schedPause();const ln=LN();if(!ln)return;try{
       if(t>now&&t<now+36*36e5)list.push({id:100000+list.length,title:rng(ch.a,ch.b)+' '+cn(ch.c)+' 시간이 끝났어요',body:'이 시간 행복이 얼마나 줄었나요?',schedule:{at:new Date(t),allowWhileIdle:true}})}}
   if(list.length)await ln.schedule({notifications:list})}catch(e){}}
 function renderSet(){$('verLbl').textContent='버전 '+APPV.slice(4,8)+'-'+APPV.slice(8,12);if(!LN())return;
-  const P=PZ(),a=riskHour();$('testBtn').hidden=!P;
-  $('riskInfo').textContent=a===null?'주의 시간은 일주일에 한 번, 기록한 날이 7일 이상 쌓이면 정해져요. 일정 칸이면 뜨지 않고, 잠 칸이면 소리 없이 떠요.':'이번 주에는 매일 '+pad(a)+':00에 떠요. 그 시간이 일정 칸이면 뜨지 않고, 잠 칸이면 소리 없이 떠요.';
+  const P=PZ();$('testBtn').hidden=!P;
+  $('riskInfo').textContent='알람은 계획표에서 \'알람\'을 눌러 시간을 정해요. 그 시간이 일정 칸이면 뜨지 않고, 잠 칸이면 소리 없이 떠요. 잘 시간 화면은 잠 칸이 시작될 때 한 번, 그 뒤 30분마다 2시간 동안 소리 없이 떠요.';
   if(P)P.status().then(r=>{$('ovBtn').hidden=!!r.overlay}).catch(()=>{});
   $('ovBtn').onclick=()=>{if(P)P.openOverlaySettings()};$('testBtn').onclick=()=>{if(P)P.test({sound:true})};$('appSet').hidden=false;const c=S.cfg||(S.cfg={});
-  for(const[id,k]of[['tgEnd','endN'],['tgRisk','riskN']]){const on=c[k]!==false,b=$(id).querySelector('b');b.textContent=on?'켜짐':'꺼짐';b.classList.toggle('on',on);$(id).onclick=()=>{c[k]=!on;save();renderSet()}}}
+  for(const[id,k]of[['tgEnd','endN'],['tgRisk','riskN'],['tgSleep','sleepN']]){const on=c[k]!==false,b=$(id).querySelector('b');b.textContent=on?'켜짐':'꺼짐';b.classList.toggle('on',on);$(id).onclick=()=>{c[k]=!on;save();renderSet()}}}
 (()=>{const ln=LN();if(ln){try{ln.addListener('localNotificationActionPerformed',()=>{stopQ();setView('plan')})}catch(e){}}
   const sb=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.StatusBar;if(sb){try{sb.setStyle({style:'DARK'});sb.setBackgroundColor({color:'#0a0a0b'})}catch(e){}}
   if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}})();
@@ -550,7 +560,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207043534';
+const APPV='20261207050309';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
