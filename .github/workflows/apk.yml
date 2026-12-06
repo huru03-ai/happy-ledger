@@ -41,6 +41,25 @@ jobs:
           sed -i 's#android:name=".MainActivity"#android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"#' android/app/src/main/AndroidManifest.xml
           mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
 
+      - name: Always sign with the same key
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  fixed {
+                      storeFile file('../../debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.fixed }
+              }
+          }
+          GRADLE
+
       - name: Sync
         run: npx cap sync android
 
@@ -50,6 +69,7 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../../happy-ledger.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs ../../happy-ledger.apk | head -3
 
       - name: Publish the APK
         uses: softprops/action-gh-release@v2
