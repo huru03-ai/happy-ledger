@@ -349,6 +349,7 @@ function noteMode(on){$('shRow').hidden=!on;$('shNew').hidden=on;$('shAdd').text
 $('shMemo').addEventListener('input',()=>{$('shAdd').textContent=$('shMemo').value.trim()?'추가':'닫기'});
 $('shMemo').addEventListener('blur',()=>setTimeout(()=>{if(!$('shMemo').value.trim()&&document.activeElement!==$('shMemo'))noteMode(false)},150));
 $('shNew').onclick=()=>noteMode(true);
+$('shMemo').addEventListener('focus',()=>setTimeout(()=>$('shMemo').scrollIntoView({block:'center'}),350));
 function addNote(){const v=$('shMemo').value.trim();if(v){curNotes.push({t:v,ts:Date.now()});$('shMemo').value='';drawNotes()}noteMode(false)}
 $('shAdd').onclick=addNote;$('shMemo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNote()}});
 function openSheet(ch,ex){cur={ch,ex};shP=ex?ex.p:null;$('shMemo').value='';noteMode(false);curNotes=ex?notesOf(ex).map(n=>({...n})):[];drawNotes();

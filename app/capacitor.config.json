@@ -8,7 +8,7 @@
   },
   "android": {
     "backgroundColor": "#0a0a0b",
-    "adjustMarginsForEdgeToEdge": "force"
+    "adjustMarginsForEdgeToEdge": "disable"
   },
   "plugins": {
     "LocalNotifications": {
