@@ -357,7 +357,7 @@ function openSheet(ch,ex){cur={ch,ex};shP=ex?ex.p:null;$('shMemo').value='';note
   $('shTitle').textContent=(ch.d===today()?'':dayLbl(ch.d)+' ')+rng(ch.a,ch.b)+(qN&&!ex?'  ('+(qN-q.length)+'/'+qN+')':'');
   $('shSub').innerHTML='계획: '+tag(ch.c);$('shCancel').textContent=ex?'기록 지우기':'닫기';drawPts();$('sheet').classList.add('on')}
 function drawPts(){const ch=cur.ch,base=dayScore(ch.d)-(cur.ex?cur.ex.p:0);
-  $('shPts').innerHTML=[1,0,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10].map(v=>'<button class="'+(v>0?'p':v===0?'z':'m')+'" data-v="'+v+'" aria-pressed="'+(shP===v)+'"'+(v>0&&base>=100?' disabled':'')+'>'+(v>0?'+1':v===0?'괜찮음':v)+'</button>').join('');
+  $('shPts').innerHTML=(ch.c==='sleep'?[1,0,-4,-8,-12,-16,-20]:[1,0,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10]).map(v=>'<button class="'+(v>0?'p':v===0?'z':'m')+'" data-v="'+v+'" aria-pressed="'+(shP===v)+'"'+(v>0&&base>=100?' disabled':'')+'>'+(v>0?'+1':v===0?'괜찮음':v)+'</button>').join('');
   $('shPts').querySelectorAll('button').forEach(b=>b.onclick=()=>{shP=+b.dataset.v;drawPts()});
   const now0=dayScore(ch.d),nv=shP===null?null:Math.min(100,Math.max(0,base+shP));
   $('shPrev').innerHTML='오늘 <b>'+now0+'</b>'+(nv===null||nv===now0?'':'→<b style="color:'+col(nv)+'">'+nv+'</b>');
@@ -482,7 +482,7 @@ document.addEventListener('touchend',e=>{if(!sw||sw.mode!=='h'){sw=null;return}c
     n.style.transition='none';n.style.transform='translateX('+(dx<0?1:-1)*innerWidth*.25+'px)';n.style.opacity='0';void n.offsetWidth;
     n.style.transition='transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease-out';n.style.transform='';n.style.opacity='';setTimeout(()=>resetEl(n),260)},170)},{passive:true});
 document.addEventListener('touchcancel',()=>{if(sw&&sw.el)resetEl(sw.el);sw=null});
-const APPV='20261207031802';
+const APPV='20261207032455';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
