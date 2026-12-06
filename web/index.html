@@ -470,9 +470,9 @@ document.addEventListener('touchend',e=>{if(!sw||painting)return;const t=e.chang
   if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*.5&&Date.now()-sw.t<600){const i=ORDER.indexOf(view)+(dx<0?1:-1);
     if(i>=0&&i<ORDER.length){if(ORDER[i]==='plan')pOff=0;setView(ORDER[i]);const s=$('v-'+ORDER[i]);s.classList.remove('slideL','slideR');void s.offsetWidth;s.classList.add(dx<0?'slideL':'slideR')}}
   sw=null},{passive:true});
-const APPV='20261207031030';
+const APPV='20261207031134';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
-  try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='20261207031030']+)'/);if(m&&m[1]!==APPV)location.reload()}catch(e){}}
+  try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 load();if(!S.cfg)S.cfg={};setView(hasPlan(today())?'home':'plan');history.replaceState({v:view},'');
 window.addEventListener('popstate',e=>{
