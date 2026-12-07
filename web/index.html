@@ -184,6 +184,8 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
 .pts button{padding:0;font-weight:500;background:var(--raise);min-height:48px}
 .pts button.m{color:var(--red)}
 .pts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mowhen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mowhen input{color-scheme:dark}
 .srow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:24px}
 .srow button{min-height:52px}
 .save{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
@@ -271,6 +273,12 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
   <div class="srow"><button id="shCancel">닫기</button><button class="save" id="shSave">기록하기</button></div>
 </div></div>
 <div class="sheet" id="rep"><div role="dialog" aria-modal="true" aria-labelledby="repT"><h3 id="repT" style="font-size:22px"></h3><div class="mut" id="repSub"></div><ul class="list" id="repList" style="margin-top:16px"></ul><button class="save" id="repClose" style="width:100%;margin-top:24px;min-height:52px">확인</button></div></div>
+<div class="sheet" id="moSheet"><div role="dialog" aria-modal="true" aria-labelledby="moT">
+  <h3 id="moT"></h3>
+  <div class="lbl">내용</div><input id="moText">
+  <div class="lbl">언제</div><div class="mowhen"><input type="date" id="moDate" aria-label="날짜"><input type="time" id="moTime" aria-label="시각"></div>
+  <div class="srow"><button id="moDel">지우기</button><button class="save" id="moSave">저장</button></div>
+</div></div>
 <div class="toast" id="toast"><span id="toastTx"></span><button id="toastBtn">되돌리기</button></div>
 
 <script>
@@ -319,7 +327,11 @@ function moRow(m){const t=new Date(m.ts);return'<li class="mo tap" data-k="'+m.k
 function mergeRows(d,rows){const items=rows.map(r=>({key:r.a*60,html:r.html,a:r.a,b:r.b}));
   for(const m of momentsOf(d)){const t=new Date(m.ts),mi=t.getHours()*60+t.getMinutes(),host=items.find(r=>r.a!=null&&r.a*60<=mi&&mi<r.b*60);items.push({key:host?host.key+0.5+mi/1e5:mi,html:moRow(m)})}
   return items.sort((x,y)=>x.key-y.key).map(x=>x.html).join('')}
-function bindMo(root,after){root.querySelectorAll('li[data-mid]').forEach(li=>li.onclick=()=>{const arr=li.dataset.k==='g'?S.good:S.bad,i=arr.findIndex(m=>m.id===li.dataset.mid);if(i<0)return;const[m]=arr.splice(i,1);save();after();toast('지웠어요.',()=>{arr.push(m);save();render()})})}
+let moEdit=null;
+function bindMo(root){root.querySelectorAll('li[data-mid]').forEach(li=>li.onclick=()=>openMo(li.dataset.k,li.dataset.mid))}
+function openMo(k,id){const arr=k==='g'?S.good:S.bad,m=arr.find(x=>x.id===id);if(!m)return;moEdit={arr,m};const t=new Date(m.ts);
+  $('moT').textContent=k==='g'?'좋았던 순간':'아쉬운 순간 (-3)';$('moText').value=m.t;$('moDate').value=dk(t);$('moTime').value=pad(t.getHours())+':'+pad(t.getMinutes());$('moSheet').classList.add('on')}
+function closeMo(){$('moSheet').classList.remove('on');moEdit=null}
 const hasDay=d=>S.ev.some(e=>e.d===d);
 function endOf(ch){const t=parseD(ch.d);t.setHours(ch.b);return t}
 function pending(){const now=new Date(),out=[];
@@ -368,7 +380,7 @@ function renderPlan(){const t=today(),pd=pending(),nc=nowChunk();
   const ev=dayEv(t);
   const tl=mergeRows(t,ev.map(e=>({a:e.a,b:e.b,html:evRow(e)})));
   $('todayList').innerHTML=tl||'<li class="empty">아직 기록이 없어요.</li>';
-  bindEv($('todayList'));bindMo($('todayList'),renderPlan)}
+  bindEv($('todayList'));bindMo($('todayList'))}
 function drawGrid(){const d=planDate(),p=S.plan[d]||[],nh=pOff===0?new Date().getHours():-1;
   const al=new Set((S.cfg||{}).alarms||[]),rk=new Set((brush==='alarm'?riskNow()||[]:[]).map(r=>r.start));
   $('hgrid').innerHTML=Array.from({length:24},(_,h)=>{const c=p[h]||null,pv=h%6?p[h-1]||null:'#',nx=h%6<5?p[h+1]||null:'#';
@@ -510,7 +522,11 @@ function renderDay(d){const on=hasDay(d),sc=dayScore(d),p=S.plan[d]||[];
       return'<li'+(can?' class="tap" data-a="'+ch.a+'"':'')+'><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">'+(can?'눌러서 기록':'진행 전')+'</span></li>'})()})))+'</ul>'}
   else{const mo=mergeRows(d,[]);h+=mo?'<ul class="list" id="ddList">'+mo+'</ul>':'<div class="empty">계획을 칠하지 않은 날이에요.</div>'}
   $('dayDetail').innerHTML=h;
-  if($('ddList')){bindEv($('ddList'));bindMo($('ddList'),renderLog);$('ddList').querySelectorAll('li[data-a]').forEach(li=>li.onclick=()=>openSheet(chunks(d).find(c=>c.a===+li.dataset.a)))}}
+  if($('ddList')){bindEv($('ddList'));bindMo($('ddList'));$('ddList').querySelectorAll('li[data-a]').forEach(li=>li.onclick=()=>openSheet(chunks(d).find(c=>c.a===+li.dataset.a)))}}
+$('moSheet').onclick=e=>{if(e.target===$('moSheet'))closeMo()};
+$('moSave').onclick=()=>{if(!moEdit)return;const v=$('moText').value.trim(),[y,mo,da]=($('moDate').value||'').split('-').map(Number),[hh,mi]=($('moTime').value||'').split(':').map(Number);
+  if(v)moEdit.m.t=v;if(y&&mo&&da&&!isNaN(hh)&&!isNaN(mi))moEdit.m.ts=new Date(y,mo-1,da,hh,mi).getTime();save();closeMo();render();toast('고쳤어요.',null)};
+$('moDel').onclick=()=>{if(!moEdit)return;const{arr,m}=moEdit,i=arr.indexOf(m);if(i>=0)arr.splice(i,1);save();closeMo();render();toast('지웠어요.',()=>{arr.push(m);save();render()})};
 $('mPrev').onclick=()=>{mOff--;selDay=null;renderLog()};$('mNext').onclick=()=>{if(mOff<0){mOff++;selDay=null;renderLog()}};
 
 let popping=false;
@@ -567,7 +583,7 @@ function prepNb(n,dir){const el=$('v-'+n),wrap=document.querySelector('.wrap'),p
   if(n==='home')renderHome();if(n==='plan'){pOff=0;renderPlan()}if(n==='log')renderLog();if(n==='more')renderMore();
   const r=wrap.getBoundingClientRect();
   el.hidden=false;el.style.cssText='position:fixed;z-index:1;left:'+(r.left+16)+'px;width:'+(r.width-32)+'px;top:'+pt+'px;will-change:transform;transform:translateX('+(dir*VW())+'px)';return el}
-document.addEventListener('touchstart',e=>{sw=null;if(swAnim||e.touches.length>1||painting||cur||$('rep').classList.contains('on')||e.target.closest('.sheet,input,select'))return;
+document.addEventListener('touchstart',e=>{sw=null;if(swAnim||e.touches.length>1||painting||cur||$('rep').classList.contains('on')||moEdit||e.target.closest('.sheet,input,select'))return;
   if(e.target.closest('#hgrid')&&!locked())return;
   const t=e.touches[0];sw={x:t.clientX,y:t.clientY,t:Date.now(),mode:null,el:$('v-'+view),nb:null,nbDir:0,nbName:null}},{passive:true});
 document.addEventListener('touchmove',e=>{if(!sw||painting)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
@@ -586,7 +602,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207145500';
+const APPV='20261207145741';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -603,7 +619,7 @@ function addGood(){const v=$('goodIn').value.trim();if(v){const k=moK==='g'?'goo
 $('goodAdd').onclick=addGood;$('goodIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addGood()}});
 load();if(!S.cfg)S.cfg={};if(!S.good)S.good=[];if(!S.bad)S.bad=[];setView(hasPlan(today())?'home':'plan');history.replaceState({v:view},'');
 window.addEventListener('popstate',e=>{
-  if($('sheet').classList.contains('on')||$('rep').classList.contains('on')){closeSheet();stopQ();$('rep').classList.remove('on');history.pushState({v:view},'');return}
+  if($('sheet').classList.contains('on')||$('rep').classList.contains('on')||$('moSheet').classList.contains('on')){closeSheet();stopQ();closeMo();$('rep').classList.remove('on');history.pushState({v:view},'');return}
   popping=true;setView(e.state&&e.state.v||'home');popping=false});setTimeout(checkReport,600);setTimeout(resched,1500);
 setInterval(()=>{if(!painting&&!cur&&view==='home')render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!painting&&!cur)render()});
