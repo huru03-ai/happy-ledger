@@ -26,9 +26,16 @@ input::placeholder{color:var(--dim)}
 .cdesc b{color:var(--ink);font-weight:700;margin-right:6px}
 .wrap>section{background:var(--bg)}
 .good{margin-top:16px;border-bottom:1px solid var(--line);padding-bottom:8px}
-.ghead{display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 4px;font-size:16px;font-weight:600}
+.gpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.gpair .ghead+.ghead{border-left:1px solid var(--line);padding-left:12px}
+.ghead.bad button{color:var(--red)}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;padding:0 4px;font-size:15px;font-weight:600;white-space:nowrap}
 .ghead .mut{font-weight:400;margin-left:6px}
-.ghead button{border:0;background:var(--raise);border-radius:50%;width:36px;height:36px;min-height:36px;padding:0;font-size:22px;font-weight:400;color:var(--acc);display:grid;place-items:center;margin-right:-4px}
+.ghead button{border:0;background:var(--raise);border-radius:50%;width:36px;height:36px;min-height:36px;padding:0;font-size:22px;font-weight:400;color:var(--acc);display:grid;place-items:center;flex:none}
+.list li.mo{min-height:44px;padding:8px 4px}
+.list li.mo .t{font-size:13px;padding-left:12px}
+.list li.mo .mk{font-size:13px;font-weight:600;margin-right:6px}
+.list li.mo .mt{font-size:14px;color:var(--ink)}
 .good .addrow{margin-bottom:8px}
 .sub2{font-size:15px;font-weight:700;margin:24px 0 8px}
 .rows2{border-top:1px solid var(--line)}
@@ -193,8 +200,8 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
   <div class="ring" id="ring"><div><b id="score">100</b><span>오늘 행복</span></div></div>
   <div class="nowc" id="stats"></div>
   <div class="good" id="goodBox">
-    <div class="ghead"><span>좋았던 순간 <span class="mut" id="goodCnt"></span></span><button id="goodNew" aria-label="좋았던 순간 추가">+</button></div>
-    <div class="addrow" id="goodRow" hidden><input id="goodIn" placeholder="예: 햇살 좋은 산책" enterkeyhint="done"><button id="goodAdd">닫기</button></div>
+    <div class="gpair"><div class="ghead"><span>좋았던 순간 <span class="mut" id="goodCnt"></span></span><button data-k="g" aria-label="좋았던 순간 추가">+</button></div><div class="ghead bad"><span>아쉬운 순간 <span class="mut" id="badCnt"></span></span><button data-k="b" aria-label="아쉬운 순간 추가">+</button></div></div>
+    <div class="addrow" id="goodRow" hidden><input id="goodIn" enterkeyhint="done"><button id="goodAdd">닫기</button></div>
   </div>
   <div id="homeCta"></div>
 </section>
@@ -271,7 +278,7 @@ h2{font-size:18px;font-weight:700;color:var(--ink);margin:40px 0 12px;letter-spa
 const CATS={sleep:{n:'잠',c:'#8b93f8',d:'밤잠과 낮잠. 늦잠이나 밤샘은 점수로 남겨요.',s:'4점 단위 · 최대 -20'},work:{n:'생산',c:'#5ed3b8',d:'생산적인 일. 하기로 한 일을 하는 시간'},rest:{n:'휴식',c:'#f3c969',d:'일부러 쉬기로 정한 시간'},ppl:{n:'사람',c:'#f49ac1',d:'다른 사람과 함께 보내는 시간'},bad:{n:'비생산',c:'#f2777a',d:'계획 없이 흘러간 시간. 지나간 시간을 칠할 때 주로 써요.'},sched:{n:'일정',c:'#c4a27f',d:'내가 바꿀 수 없는 시간. 식사나 이동처럼 이미 정해진 일 (점수 없음)'}};
 let showDesc=false;
 const KEY='happy-ledger-v2';
-let S={plan:{},ev:[],lock:{},seen:{},cfg:{},good:[],at:0};
+let S={plan:{},ev:[],lock:{},seen:{},cfg:{},good:[],bad:[],at:0};
 let q=[],qN=0,view='home',pOff=0,brush='work',painting=false,mOff=0,selDay=null,cur=null,shP=null,undo=null,docRef=null,saveT=null;
 
 const $=id=>document.getElementById(id);
@@ -306,7 +313,13 @@ function chunks(d){const p=S.plan[d]||[],pd=addD(d,-1),pv=S.plan[pd]||[],nx=S.pl
   return out}
 const dayEv=d=>S.ev.filter(e=>e.d===d).sort((a,b)=>a.a-b.a||a.at-b.at);
 function evFor(ch){return S.ev.find(e=>e.d===ch.d&&e.a===ch.a)}
-function dayScore(d){let sc=100;for(const e of dayEv(d))sc=Math.min(100,Math.max(0,sc+e.p));return sc}
+function dayScore(d){let sc=100;for(const e of dayEv(d))sc=Math.min(100,Math.max(0,sc+e.p));const nb=(S.bad||[]).filter(b=>dk(new Date(b.ts))===d).length;return Math.max(0,sc-3*nb)}
+const momentsOf=d=>[...(S.good||[]).map(m=>({...m,k:'g'})),...(S.bad||[]).map(m=>({...m,k:'b'}))].filter(m=>dk(new Date(m.ts))===d).sort((x,y)=>x.ts-y.ts);
+function moRow(m){const t=new Date(m.ts);return'<li class="mo tap" data-k="'+m.k+'" data-mid="'+m.id+'"><span class="t">'+pad(t.getHours())+':'+pad(t.getMinutes())+'</span><span><span class="mk '+(m.k==='g'?'pos':'neg')+'">'+(m.k==='g'?'좋았던':'아쉬운')+'</span><span class="mt">'+esc(m.t)+'</span></span><span class="p '+(m.k==='b'?'neg':'st')+'">'+(m.k==='b'?'-3':'')+'</span></li>'}
+function mergeRows(d,rows){const items=rows.map(r=>({key:r.a*60,html:r.html,a:r.a,b:r.b}));
+  for(const m of momentsOf(d)){const t=new Date(m.ts),mi=t.getHours()*60+t.getMinutes(),host=items.find(r=>r.a!=null&&r.a*60<=mi&&mi<r.b*60);items.push({key:host?host.key+0.5+mi/1e5:mi,html:moRow(m)})}
+  return items.sort((x,y)=>x.key-y.key).map(x=>x.html).join('')}
+function bindMo(root,after){root.querySelectorAll('li[data-mid]').forEach(li=>li.onclick=()=>{const arr=li.dataset.k==='g'?S.good:S.bad,i=arr.findIndex(m=>m.id===li.dataset.mid);if(i<0)return;const[m]=arr.splice(i,1);save();after();toast('지웠어요.',()=>{arr.push(m);save();render()})})}
 const hasDay=d=>S.ev.some(e=>e.d===d);
 function endOf(ch){const t=parseD(ch.d);t.setHours(ch.b);return t}
 function pending(){const now=new Date(),out=[];
@@ -319,8 +332,9 @@ let shown=null,anim=0;
 function animScore(to){const from=shown===null?to:shown;shown=to;cancelAnimationFrame(anim);
   if(from===to||matchMedia('(prefers-reduced-motion: reduce)').matches){setRing(to);return}
   const t0=performance.now(),D=800,step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);setRing(from+(to-from)*e);if(k<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
-function renderGood(){const n=(S.good||[]).filter(g=>dk(new Date(g.ts))===today()).length;$('goodCnt').textContent=n?'· 오늘 '+n+'개':''}
-function goodMode(on){$('goodRow').hidden=!on;if(on){$('goodAdd').textContent='닫기';$('goodIn').focus()}}
+let moK='g';
+function renderGood(){const t=today(),ng=(S.good||[]).filter(g=>dk(new Date(g.ts))===t).length,nb=(S.bad||[]).filter(g=>dk(new Date(g.ts))===t).length;$('goodCnt').textContent=ng?'· '+ng:'';$('badCnt').textContent=nb?'· '+nb:''}
+function goodMode(on,k){if(k)moK=k;$('goodRow').hidden=!on;if(on){$('goodIn').placeholder=moK==='g'?'좋았던 순간 (예: 햇살 좋은 산책)':'아쉬운 순간 (적으면 -3점)';$('goodAdd').textContent='닫기';$('goodIn').focus()}}
 function renderHome(){renderGood();const d=today(),sc=dayScore(d),n=new Date(),ev=dayEv(d),pd=pending(),nc=nowChunk();
   $('hDate').textContent=(n.getMonth()+1)+'월 '+n.getDate()+'일 '+W[n.getDay()]+'요일 '+n.getHours()+'시';
   animScore(sc);
@@ -352,8 +366,9 @@ function renderPlan(){const t=today(),pd=pending(),nc=nowChunk();
   const lk=locked();for(const id of ['donePlan','copyPrev'])$(id).hidden=lk;$('pal').querySelectorAll('button').forEach(b=>{b.hidden=lk&&b.dataset.b!=='alarm'});if(lk&&brush!=='alarm')showDesc=false;$('catDesc').hidden=!showDesc;$('hgrid').classList.toggle('almode',brush==='alarm');$('hint').hidden=lk||hasPlan(planDate());$('editPlan').hidden=!lk;
   $('hgrid').classList.toggle('edit',!lk);
   const ev=dayEv(t);
-  $('todayList').innerHTML=ev.length?ev.map(e=>evRow(e)).join(''):'<li class="empty">아직 기록이 없어요.</li>';
-  bindEv($('todayList'))}
+  const tl=mergeRows(t,ev.map(e=>({a:e.a,b:e.b,html:evRow(e)})));
+  $('todayList').innerHTML=tl||'<li class="empty">아직 기록이 없어요.</li>';
+  bindEv($('todayList'));bindMo($('todayList'),renderPlan)}
 function drawGrid(){const d=planDate(),p=S.plan[d]||[],nh=pOff===0?new Date().getHours():-1;
   const al=new Set((S.cfg||{}).alarms||[]),rk=new Set((brush==='alarm'?riskNow()||[]:[]).map(r=>r.start));
   $('hgrid').innerHTML=Array.from({length:24},(_,h)=>{const c=p[h]||null,pv=h%6?p[h-1]||null:'#',nx=h%6<5?p[h+1]||null:'#';
@@ -487,18 +502,15 @@ function renderDay(d){const on=hasDay(d),sc=dayScore(d),p=S.plan[d]||[];
     h+='<div class="strip">'+hc.map(c=>'<i'+(c?' style="background:'+c+'"':'')+'></i>').join('')+'</div><div class="saxis"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>'
       +'<div class="skey"><span><i style="background:color-mix(in srgb,var(--acc) 70%,var(--raise))"></i>괜찮음</span><span><i style="background:var(--red)"></i>깎임 (진할수록 많이)</span><span><i style="background:var(--raise)"></i>기록 없음</span></div>';
     const now=new Date();
-    h+='<ul class="list" id="ddList">'+chunks(d).map(ch=>{const e=evFor(ch);
+    h+='<ul class="list" id="ddList">'+mergeRows(d,chunks(d).map(ch=>({a:ch.a,b:ch.b,html:(()=>{const e=evFor(ch);
       if(e)return evRow(e);
       if(ch.c==='sched')return'<li><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">번외</span></li>';
       if(ch.next)return'<li><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">다음 날 잠과 합쳐요</span></li>';
       const can=endOf(ch)<=now||(ch.a<=now.getHours()&&d===today());
-      return'<li'+(can?' class="tap" data-a="'+ch.a+'"':'')+'><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">'+(can?'눌러서 기록':'진행 전')+'</span></li>'}).join('')+'</ul>'}
-  else h+='<div class="empty">계획을 칠하지 않은 날이에요.</div>';
-  const gd=(S.good||[]).filter(g=>dk(new Date(g.ts))===d).sort((x,y)=>x.ts-y.ts);
-  if(gd.length)h+='<div class="sub2" style="margin-top:24px">좋았던 순간</div><ul class="list" id="gdList">'+gd.map(g=>{const t=new Date(g.ts);return'<li class="tap" data-g="'+g.id+'"><span class="t">'+pad(t.getHours())+':'+pad(t.getMinutes())+'</span><span>'+esc(g.t)+'</span><span class="p st">지우기</span></li>'}).join('')+'</ul>';
+      return'<li'+(can?' class="tap" data-a="'+ch.a+'"':'')+'><span class="t">'+rng(ch.a,ch.b)+'</span><span>'+tag(ch.c)+'</span><span class="p st">'+(can?'눌러서 기록':'진행 전')+'</span></li>'})()})))+'</ul>'}
+  else{const mo=mergeRows(d,[]);h+=mo?'<ul class="list" id="ddList">'+mo+'</ul>':'<div class="empty">계획을 칠하지 않은 날이에요.</div>'}
   $('dayDetail').innerHTML=h;
-  if($('gdList'))$('gdList').querySelectorAll('li').forEach(li=>li.onclick=()=>{const i=S.good.findIndex(g=>g.id===li.dataset.g);if(i<0)return;const[g]=S.good.splice(i,1);save();renderLog();toast('지웠어요.',()=>{S.good.push(g);save();render()})});
-  if($('ddList')){bindEv($('ddList'));$('ddList').querySelectorAll('li[data-a]').forEach(li=>li.onclick=()=>openSheet(chunks(d).find(c=>c.a===+li.dataset.a)))}}
+  if($('ddList')){bindEv($('ddList'));bindMo($('ddList'),renderLog);$('ddList').querySelectorAll('li[data-a]').forEach(li=>li.onclick=()=>openSheet(chunks(d).find(c=>c.a===+li.dataset.a)))}}
 $('mPrev').onclick=()=>{mOff--;selDay=null;renderLog()};$('mNext').onclick=()=>{if(mOff<0){mOff++;selDay=null;renderLog()}};
 
 let popping=false;
@@ -574,7 +586,7 @@ function endSwipe(e){if(!sw||sw.mode!=='h'){sw=null;return}const s=sw;sw=null;
   setTimeout(()=>{swAnim=false;clearEl(s.el);if(s.nb){clearEl(s.nb);if(!go)s.nb.hidden=true}if(go)setView(s.nbName)},270)}
 document.addEventListener('touchend',endSwipe,{passive:true});
 document.addEventListener('touchcancel',()=>endSwipe(null));
-const APPV='20261207133954';
+const APPV='20261207145500';
 async function checkUpdate(){if(!/github\.io$/.test(location.hostname)||painting||cur||$('rep').classList.contains('on'))return;
   try{const t=await (await fetch('./?u='+Date.now(),{cache:'no-store'})).text();const m=t.match(new RegExp('const APP'+'V=\'([0-9]+)\''));if(m&&m[1]!==APPV)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -585,11 +597,11 @@ $('restoreIn').onchange=async()=>{const f=$('restoreIn').files[0];$('restoreIn')
     toast('기록을 불러왔어요 (계획 '+Object.keys(S.plan).length+'일, 기록 '+S.ev.length+'칸)',()=>{S=JSON.parse(old);save();render()})}
   catch(e){toast('백업 파일을 읽지 못했어요.',null)}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='more')renderSet()});
-$('goodNew').onclick=()=>goodMode($('goodRow').hidden);
+document.querySelectorAll('.gpair button').forEach(b=>b.onclick=()=>goodMode($('goodRow').hidden||moK!==b.dataset.k,b.dataset.k));
 $('goodIn').addEventListener('input',()=>{$('goodAdd').textContent=$('goodIn').value.trim()?'추가':'닫기'});
-function addGood(){const v=$('goodIn').value.trim();if(v){(S.good=S.good||[]).push({id:Date.now().toString(36),t:v,ts:Date.now()});$('goodIn').value='';save();renderGood();toast('좋았던 순간을 남겼어요.',null)}goodMode(false)}
+function addGood(){const v=$('goodIn').value.trim();if(v){const k=moK==='g'?'good':'bad';(S[k]=S[k]||[]).push({id:Date.now().toString(36),t:v,ts:Date.now()});$('goodIn').value='';save();render();toast(moK==='g'?'좋았던 순간을 남겼어요.':'아쉬운 순간을 남겼어요 (-3).',null)}goodMode(false)}
 $('goodAdd').onclick=addGood;$('goodIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addGood()}});
-load();if(!S.cfg)S.cfg={};if(!S.good)S.good=[];setView(hasPlan(today())?'home':'plan');history.replaceState({v:view},'');
+load();if(!S.cfg)S.cfg={};if(!S.good)S.good=[];if(!S.bad)S.bad=[];setView(hasPlan(today())?'home':'plan');history.replaceState({v:view},'');
 window.addEventListener('popstate',e=>{
   if($('sheet').classList.contains('on')||$('rep').classList.contains('on')){closeSheet();stopQ();$('rep').classList.remove('on');history.pushState({v:view},'');return}
   popping=true;setView(e.state&&e.state.v||'home');popping=false});setTimeout(checkReport,600);setTimeout(resched,1500);
